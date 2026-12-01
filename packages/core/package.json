@@ -1,6 +1,6 @@
 {
   "name": "react-inp-blame",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Interaction attribution for INP: joins Event Timing and Long Animation Frames to the React fiber tree",
   "license": "MIT",
   "author": "Aditya Reddy <adityareddy.dev@gmail.com>",

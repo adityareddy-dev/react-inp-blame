@@ -6,6 +6,8 @@ it changes when a field is removed or changes meaning, which from 1.0.0 only a m
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-01
+
 ### Changed
 
 - **Breaking: `react-inp-blame/otel` requires opt-in for component, handler and script names.** By default
@@ -18,6 +20,13 @@ it changes when a field is removed or changes meaning, which from 1.0.0 only a m
   `labels: () => true` sends every name as 1.0 did
   ([With OpenTelemetry](https://github.com/adityareddy-dev/react-inp-blame/blob/main/docs/opentelemetry.md#names)).
   The reports in the browser keep every name.
+
+### Fixed
+
+- Preserve the first-tap `pointerdown` timestamp in `holdMs`
+  ([#109](https://github.com/adityareddy-dev/react-inp-blame/pull/109)).
+- Pass the logger provider to `enable()` for `@opentelemetry/browser-instrumentation` 0.11
+  ([#105](https://github.com/adityareddy-dev/react-inp-blame/pull/105)).
 
 ### Testing
 
@@ -33,12 +42,18 @@ it changes when a field is removed or changes meaning, which from 1.0.0 only a m
 - Accept CRLF line endings when checking the README bundle-size table
   ([#97](https://github.com/adityareddy-dev/react-inp-blame/pull/97)), contributed by
   [Japneet Singh](https://github.com/Orcus01).
+- Preserve CRLF line endings when rewriting the README bundle-size table
+  ([#108](https://github.com/adityareddy-dev/react-inp-blame/pull/108)), contributed by
+  [rajverrr](https://github.com/rajverrr).
 
 ### Documentation
 
 - List the component-libraries and webpack fixture ports in the contributor guide
   ([#96](https://github.com/adityareddy-dev/react-inp-blame/pull/96)), contributed by
   [Japneet Singh](https://github.com/Orcus01).
+- Document how to run OpenTelemetry contract checks in `CONTRIBUTING.md`
+  ([#107](https://github.com/adityareddy-dev/react-inp-blame/pull/107)), contributed by
+  [rajverrr](https://github.com/rajverrr).
 
 - Lead the repository README with the demo's slow login, a 30-second setup path, web-vitals and
   OpenTelemetry recipes, and links to the reproducible benchmark harness. Runtime, published types
@@ -2035,7 +2050,8 @@ First release.
   Vite does the same two things, and `react-inp-blame/auto` covers any other bundler.
 - React 17, 18 and 19, and a fail-closed check on every React internal the library reads.
 
-[Unreleased]: https://github.com/adityareddy-dev/react-inp-blame/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/adityareddy-dev/react-inp-blame/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/adityareddy-dev/react-inp-blame/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/adityareddy-dev/react-inp-blame/compare/v0.26.0...v1.0.0
 [0.26.0]: https://github.com/adityareddy-dev/react-inp-blame/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/adityareddy-dev/react-inp-blame/compare/v0.24.0...v0.25.0
