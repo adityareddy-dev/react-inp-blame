@@ -3,8 +3,10 @@ import type { CommitSummary, HookInfo, InteractionReport, Stats } from 'react-in
 import { clearReports, interact, lastReport, settle, testAttribute, waitForFrames } from './page';
 
 const prod = process.env.INP_MODE === 'prod';
-// A render blamed from React's durations is measured; production builds have only counts to go on.
-const renderConfidence = prod ? 'inferred' : 'measured';
+const profiling = Boolean(process.env.INP_REACT_PROFILING) && !process.env.INP_REACT_LEGACY;
+const hasDurations = !prod || profiling;
+// A render blamed from React's durations is measured; standard production builds have only counts to go on.
+const renderConfidence = hasDurations ? 'measured' : 'inferred';
 
 test('hook is installed before React registers', async ({ page }) => {
   await page.goto('/#fine');
@@ -20,7 +22,9 @@ test('hook is installed before React registers', async ({ page }) => {
 test('a report says which build of react-dom measured it, and whether StrictMode rendered it only under a development one', async ({ page }) => {
   const r = await interact(page, 'context-storm', () => page.click('[data-test=trigger]'));
   // The demo renders outside StrictMode.
-  expect({ reactBuild: r.reactBuild, strictMode: r.strictMode }).toEqual(prod ? { reactBuild: 'production', strictMode: null } : { reactBuild: 'development', strictMode: false });
+  expect({ reactBuild: r.reactBuild, strictMode: r.strictMode }).toEqual(
+    prod ? { reactBuild: profiling ? 'profiling' : 'production', strictMode: null } : { reactBuild: 'development', strictMode: false },
+  );
 });
 
 // install() runs before the app does, and Next.js warns when instrumentation-client takes over 16 ms.
@@ -49,7 +53,7 @@ test('context storm: blames the OrderSummary subtree, LineItem x800', async ({ p
   const r = await interact(page, 'context-storm', () => page.click('[data-test=trigger]'));
   expect(r.commits.length).toBeGreaterThanOrEqual(1);
   const c = r.commits[0];
-  expect(c.hasDurations).toBe(!prod);
+  expect(c.hasDurations).toBe(hasDurations);
   expect(c.hotPath).toContain('OrderSummary');
   expect(c.components[0].name).toBe('LineItem');
   expect(c.components[0].count).toBeGreaterThanOrEqual(800);
@@ -62,7 +66,7 @@ test('context storm: blames the OrderSummary subtree, LineItem x800', async ({ p
   const [waiting, working, updating] = r.explanation.phases.map((p) => p.ms);
   expect([waiting, working, updating]).toEqual([r.inputDelay, r.processing, r.presentation]);
   expect(waiting + working + r.walkMs + updating).toBeCloseTo(r.duration, 6);
-  if (!prod) expect(r.processing).toBeGreaterThanOrEqual(c.total);
+  if (hasDurations) expect(r.processing).toBeGreaterThanOrEqual(c.total);
   // The one check on display text: there is a verdict to show.
   expect(r.verdict).toBeTruthy();
 });
@@ -93,11 +97,11 @@ test('layout thrash: the forced layout is the verdict, the PriceTicker rows the 
   // geometry are what this scenario is, and they outweigh the render they happen in; the subtree is
   // still named, because it is the file the reader has to open either way.
   expect(r.explanation.blame).toMatchObject({ kind: 'layout', name: 'LayoutThrash', detail: 'PriceTicker ×400', confidence: 'measured' });
-  expect(r.explanation.blame.ms!).toBeGreaterThan(prod ? 4 : r.commits[0].total);
+  expect(r.explanation.blame.ms!).toBeGreaterThan(hasDurations ? r.commits[0].total : 4);
   // Forced layout is measured from a long animation frame, which a production build reports as fully
   // as a development one, so unlike the render blames this one keeps `measured` in both. That is the
   // claim the design doc's production column makes, checked here in the build it is about.
-  if (prod) expect(r.commits[0].hasDurations).toBe(false);
+  if (prod) expect(r.commits[0].hasDurations).toBe(profiling);
 });
 
 test('handler hog: no React render, the click handler is named', async ({ page }) => {
@@ -177,7 +181,7 @@ test('slow render: a click that spends 2.5 seconds inside React is blamed on the
   await page.click('#react-inp-blame .badge');
   const blame = page.locator('#react-inp-blame .panel .row').first().locator('.blame').first();
   await expect(blame).toContainText('SlowRender');
-  if (prod) await expect(blame).toContainText('most likely');
+  if (!hasDurations) await expect(blame).toContainText('most likely');
   else await expect(blame).not.toContainText('most likely');
   await page.keyboard.press('Escape');
 });

@@ -50,6 +50,8 @@ export default defineConfig({
       { find: /^react-inp-blame\/otel$/, replacement: core('otel.ts') },
       // React 17 has no react-dom/client. The matrix script sets this for the 17 variant.
       ...(process.env.INP_REACT_LEGACY ? [{ find: 'react-dom/client', replacement: page('src/legacy-client.ts') }] : []),
+      // Profiling build: records per-fiber render durations in production (docs/known-limits.md).
+      ...(!process.env.INP_REACT_LEGACY && process.env.INP_REACT_PROFILING ? [{ find: 'react-dom/client', replacement: 'react-dom/profiling' }] : []),
     ],
   },
   // The devtools-hook page imports these only after the first request, which in development would

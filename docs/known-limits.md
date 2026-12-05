@@ -68,8 +68,12 @@
   the blame keeps the count's pick: in three production runs of apps written to test this, it picked wrong
   both ways. A list whose rows took 2 ms or less each decides it and names nothing else. Two ways to a
   profiling build: in Vite, a `resolve.alias` from `react-dom/client` to `react-dom/profiling`, and in
-  Next.js, `next build --profile`. The Vite alias added 5.4 KB gzipped to one app. The runtime cost of
-  either is not measured yet.
+  Next.js, `next build --profile`. The Vite alias added 5.4 KB gzipped to one app and 5.95 KiB gzipped
+  to the Vite demo on React 19.3.0. In [paired runs of the Vite demo](benchmarks/profiling-build-2026-12-04.md)
+  (30 pairs per scenario, 10 for `slow-render`, on Apple M5 Pro, Chromium 153 at 1x CPU), the alias added
+  0.0 ms of processing time on zero-commit and single-component interactions and 0.4 to 1.4 ms across 400
+  to 1,440 rendered components (unchanged median Event Timing duration in 8 of 9 scenarios, and one +8 ms
+  rounding step on the 1,440-row list). The runtime cost of `next build --profile` is not measured yet.
 - **A commit past `walkBudget` (5000 components by default) is walked only in part**, and what took the time
   past the cut is not known. Its counts say "at least", and its blame's detail says the rest was not walked,
   unless the commit's useEffect callbacks lead it. Its sentence says so too in a production build and

@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview --port 5178 --strictPort",
     "test": "playwright test",
-    "test:prod": "INP_MODE=prod playwright test"
+    "test:prod": "INP_MODE=prod playwright test",
+    "bench:profiling": "node bench-profiling.mjs"
   },
   "dependencies": {
     "react": "^19.3.0",

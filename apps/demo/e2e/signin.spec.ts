@@ -3,6 +3,8 @@ import type { InteractionReport } from 'react-inp-blame';
 import { clearReports, settle, testAttribute } from './page';
 
 const prod = process.env.INP_MODE === 'prod';
+const profiling = Boolean(process.env.INP_REACT_PROFILING) && !process.env.INP_REACT_LEGACY;
+const hasDurations = !prod || profiling;
 
 async function reports(page: Page): Promise<InteractionReport[]> {
   return page.evaluate(() => window.__REACT_INP_BLAME__.reports());
@@ -45,13 +47,17 @@ test('sign-in flow: email, password, log in, profile, each attributed to what to
   const eMain = [...e.commits, ...e.followUps][0];
   expect(eMain, 'email keystroke had no React render').toBeTruthy();
   expect(eMain.rendered).toBeGreaterThanOrEqual(1000);
-  expect(e.explanation.blame).toMatchObject({ kind: 'render', name: 'FeedPreview', confidence: prod ? 'inferred' : 'measured' });
+  expect(e.explanation.blame).toMatchObject({ kind: 'render', name: 'FeedPreview', confidence: hasDurations ? 'measured' : 'inferred' });
 
   // Each password keystroke scores the password for 110 ms in the change handler; production
-  // builds name the handler by its prop and can only infer that it took the time.
+  // builds name the handler by its prop and infer the blame unless React timed its own render.
   const p = busiest(passwords);
   expect(p.duration).toBeGreaterThanOrEqual(110);
-  expect(p.explanation.blame).toMatchObject(prod ? { kind: 'handler', name: 'onChange', confidence: 'inferred' } : { kind: 'handler', name: 'onPasswordChange', confidence: 'measured' });
+  expect(p.explanation.blame).toMatchObject(
+    prod
+      ? { kind: 'handler', name: 'onChange', confidence: hasDurations ? 'measured' : 'inferred' }
+      : { kind: 'handler', name: 'onPasswordChange', confidence: 'measured' },
+  );
 
   // The login click hashes the password for 400 ms before the request goes out, and the profile
   // renders once the server answers, after the click's paint, joining the click's report.
@@ -64,7 +70,11 @@ test('sign-in flow: email, password, log in, profile, each attributed to what to
 
   expect(click!.duration).toBeGreaterThanOrEqual(400);
   expect(click!.explanation.rating).not.toBe('good');
-  expect(click!.explanation.blame).toMatchObject(prod ? { kind: 'handler', name: 'onClick', confidence: 'inferred' } : { kind: 'handler', name: 'handleLogin', confidence: 'measured' });
+  expect(click!.explanation.blame).toMatchObject(
+    prod
+      ? { kind: 'handler', name: 'onClick', confidence: hasDurations ? 'measured' : 'inferred' }
+      : { kind: 'handler', name: 'handleLogin', confidence: 'measured' },
+  );
 
   const later = click!.followUps[click!.followUps.length - 1];
   expect(later.at).toBeGreaterThan(click!.end);

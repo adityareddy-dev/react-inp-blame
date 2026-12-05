@@ -3,6 +3,8 @@ import type { HookInfo, InteractionReport, Stats } from 'react-inp-blame';
 import { clearReports, interact, lastReport, waitForFrames } from './page';
 
 const prod = process.env.INP_MODE === 'prod';
+const profiling = Boolean(process.env.INP_REACT_PROFILING) && !process.env.INP_REACT_LEGACY;
+const hasDurations = !prod || profiling;
 
 // Runs in Chromium, Firefox and WebKit. All three have Event Timing with interactionId (Chrome
 // 96, Firefox 144, Safari 26.2); only Chromium has Long Animation Frames, so elsewhere a report
@@ -36,10 +38,10 @@ test('reports name the component in any browser, with frames null where Long Ani
   // development build reads each of the 800 line items as a whole number of milliseconds. Those
   // per-component times are left out, and the blame on the commit's total is inferred, as it is in a
   // production build, which has only counts to go on.
-  const coarse = !prod && browserName !== 'chromium';
+  const coarse = hasDurations && browserName !== 'chromium';
   expect(c.coarseClock).toBe(coarse);
-  expect(c.hasDurations).toBe(!prod);
-  expect(r.explanation.blame).toMatchObject({ kind: 'render', name: 'OrderSummary', detail: 'LineItem ×800', confidence: prod || coarse ? 'inferred' : 'measured' });
+  expect(c.hasDurations).toBe(hasDurations);
+  expect(r.explanation.blame).toMatchObject({ kind: 'render', name: 'OrderSummary', detail: 'LineItem ×800', confidence: !hasDurations || coarse ? 'inferred' : 'measured' });
   if (coarse) {
     expect(c.components[0]).toMatchObject({ name: 'LineItem', self: null, total: null });
     // The commit's time in all: its render, and whatever committing it and its effects took. A
@@ -99,7 +101,7 @@ test('slow render: a click that spends 2.5 seconds inside React is blamed on the
   // Each section renders for 10 ms, which a clock in whole milliseconds times well enough, so a
   // development build's blame is measured in every browser.
   expect(r.commits[0].coarseClock).toBe(false);
-  expect(r.explanation.blame).toMatchObject({ kind: 'render', name: 'SlowRender', detail: 'Section ×250', confidence: prod ? 'inferred' : 'measured' });
+  expect(r.explanation.blame).toMatchObject({ kind: 'render', name: 'SlowRender', detail: 'Section ×250', confidence: hasDurations ? 'measured' : 'inferred' });
 });
 
 test('a browser that reports no event entries gets nothing installed, and a badge that says so', async ({ page }) => {

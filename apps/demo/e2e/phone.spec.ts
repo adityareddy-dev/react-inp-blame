@@ -3,6 +3,8 @@ import type { InteractionReport } from 'react-inp-blame';
 import { clearReports, interact, lastReport, settle, testAttribute, waitForFrames } from './page';
 
 const prod = process.env.INP_MODE === 'prod';
+const profiling = Boolean(process.env.INP_REACT_PROFILING) && !process.env.INP_REACT_LEGACY;
+const hasDurations = !prod || profiling;
 
 // The desktop attribution checks again, tapped on a phone: a Pixel 7 in Chromium with its CPU slowed
 // four times, as Lighthouse slows it for a mobile run, and an iPhone 15 in WebKit. Both have a touch
@@ -18,7 +20,7 @@ test.beforeEach(async ({ page, browserName }) => {
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
 });
 
-const renderConfidence = (browserName: string) => (prod || browserName !== 'chromium' ? 'inferred' : 'measured');
+const renderConfidence = (browserName: string) => (!hasDurations || browserName !== 'chromium' ? 'inferred' : 'measured');
 
 /**
  * Waits for the click a tap ends in to join the newest report. Chromium paints the pointerdown and

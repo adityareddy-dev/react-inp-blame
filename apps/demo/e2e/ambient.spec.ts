@@ -3,6 +3,7 @@ import type { InteractionReport } from 'react-inp-blame';
 import { clearReports, settle } from './page';
 
 const prod = process.env.INP_MODE === 'prod';
+const profiling = Boolean(process.env.INP_REACT_PROFILING) && !process.env.INP_REACT_LEGACY;
 
 // src/Ambient.tsx: a quick Save button, and beside it 400 components that re-render when the window
 // crosses 600 px (through a media query, and through `resize`), when the pointer enters a card and when
@@ -52,7 +53,7 @@ async function tellsHovers(page: Page): Promise<boolean> {
   await page.waitForSelector('[data-test=trigger]');
   const version = await page.evaluate(() => window.__REACT_INP_BLAME__.debug.hook().renderers[0]?.version ?? '');
   const [major = 0, minor = 0] = version.split('.').map(Number);
-  return major === 17 || ((major > 19 || (major === 19 && minor >= 1)) && !prod);
+  return major === 17 || ((major > 19 || (major === 19 && minor >= 1)) && (!prod || profiling));
 }
 
 test("a hover card's render is not the last click's", async ({ page }) => {
