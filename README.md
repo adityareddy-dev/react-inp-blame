@@ -106,6 +106,8 @@ Performance panel tracks work on Chromium 128+.
 
 Notes on timer precision and missing APIs: [browser support notes](docs/versions.md#browser-support-notes).
 
+This project is tested with BrowserStack.
+
 ## Versions
 
 | Package | Tested with |
